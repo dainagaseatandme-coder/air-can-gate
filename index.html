@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIR CAN</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 背景写真 */
+        .background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('https://images.unsplash.com/photo-1557682250-33bd709cbe85?w=1920&q=80');
+            background-size: cover;
+            background-position: center;
+            z-index: 1;
+        }
+
+        /* 暗いオーバーレイ */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 2;
+        }
+
+        /* コンテンツエリア */
+        .container {
+            position: relative;
+            z-index: 3;
+            width: 100%;
+            max-width: 400px;
+            padding: 0 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 32px;
+        }
+
+        /* タイトル（最小限） */
+        .title {
+            font-size: 14px;
+            font-weight: 300;
+            letter-spacing: 0.2em;
+            opacity: 0.6;
+            text-transform: uppercase;
+        }
+
+        /* 入力エリア */
+        .input-area {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        input {
+            width: 100%;
+            padding: 16px 20px;
+            font-size: 18px;
+            font-weight: 300;
+            letter-spacing: 0.15em;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            color: #fff;
+            outline: none;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+            text-transform: none;
+            letter-spacing: 0.05em;
+        }
+
+        input:focus {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        /* エラーメッセージ */
+        .message {
+            min-height: 20px;
+            font-size: 14px;
+            text-align: center;
+            opacity: 0.5;
+            letter-spacing: 0.1em;
+        }
+
+        /* レスポンシブ */
+        @media (max-width: 480px) {
+            .container {
+                padding: 0 20px;
+            }
+            
+            input {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="background"></div>
+    <div class="overlay"></div>
+    
+    <div class="container">
+        <div class="title">AIR CAN</div>
+        
+        <div class="input-area">
+            <input 
+                type="text" 
+                id="codeInput" 
+                placeholder="code"
+                autocomplete="off"
+                autocapitalize="characters"
+            >
+            <div class="message" id="message"></div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // コードとURLの対応表（ここを編集してください）
+        // ==========================================
+        const ROUTES = {
+            "AB12": {
+                photo: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=1920&q=80",
+                story: "https://notion.so/example-page-1"
+            },
+            "K9QX": {
+                photo: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?w=1920&q=80",
+                story: "https://notion.so/example-page-2"
+            },
+            "TEST": {
+                photo: "https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=1920&q=80",
+                story: "https://notion.so/example-page-3"
+            }
+            // 新しいコードを追加する場合は以下の形式で追加：
+            // "YOUR_CODE": {
+            //     photo: "写真のURL",
+            //     story: "NotionページのURL"
+            // }
+        };
+        // ==========================================
+
+        const input = document.getElementById('codeInput');
+        const message = document.getElementById('message');
+
+        // 入力時の処理
+        input.addEventListener('input', function(e) {
+            // 自動で大文字に変換
+            e.target.value = e.target.value.toUpperCase();
+            message.textContent = '';
+        });
+
+        // Enterキーで送信
+        input.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                handleSubmit();
+            }
+        });
+
+        // コード送信処理
+        function handleSubmit() {
+            const code = input.value.trim().toUpperCase();
+            
+            if (!code) {
+                return;
+            }
+
+            // コードが存在するか確認
+            if (ROUTES[code]) {
+                // photo.htmlに遷移（コードをパラメータとして渡す）
+                window.location.href = `photo.html?c=${code}`;
+            } else {
+                // 間違ったコードの場合
+                message.textContent = '…';
+                input.value = '';
+                
+                // 2秒後にメッセージを消す
+                setTimeout(() => {
+                    message.textContent = '';
+                }, 2000);
+            }
+        }
+
+        // ページ読み込み時に入力欄にフォーカス
+        window.addEventListener('load', () => {
+            input.focus();
+        });
+    </script>
+</body>
+</html>

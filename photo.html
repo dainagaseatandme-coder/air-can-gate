@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIR CAN</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* 背景写真（フルスクリーン） */
+        .photo-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: 1;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        .photo-background.loaded {
+            opacity: 1;
+        }
+
+        /* 暗いオーバーレイ（写真を少し落ち着かせる） */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            z-index: 2;
+        }
+
+        /* 下部のナビゲーションエリア */
+        .nav-area {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            z-index: 3;
+            padding: 40px 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 矢印ボタン */
+        .arrow-button {
+            width: 56px;
+            height: 56px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .arrow-button:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.4);
+            transform: scale(1.05);
+        }
+
+        .arrow-button:active {
+            transform: scale(0.95);
+        }
+
+        .arrow-button svg {
+            width: 24px;
+            height: 24px;
+            stroke: #fff;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            fill: none;
+        }
+
+        /* エラー表示 */
+        .error-container {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 3;
+            text-align: center;
+            padding: 0 24px;
+        }
+
+        .error-message {
+            font-size: 14px;
+            font-weight: 300;
+            letter-spacing: 0.1em;
+            opacity: 0.6;
+            margin-bottom: 24px;
+        }
+
+        .back-link {
+            display: inline-block;
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            color: #fff;
+            text-decoration: none;
+            font-size: 12px;
+            letter-spacing: 0.15em;
+            transition: all 0.3s ease;
+        }
+
+        .back-link:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        /* レスポンシブ */
+        @media (max-width: 480px) {
+            .nav-area {
+                padding: 32px 20px;
+            }
+            
+            .arrow-button {
+                width: 52px;
+                height: 52px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="photo-background" id="photoBackground"></div>
+    <div class="overlay"></div>
+    
+    <!-- ナビゲーションエリア（正常時） -->
+    <div class="nav-area" id="navArea" style="display: none;">
+        <button class="arrow-button" id="nextButton" aria-label="Next">
+            <svg viewBox="0 0 24 24">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+        </button>
+    </div>
+
+    <!-- エラー表示（コード不正時） -->
+    <div class="error-container" id="errorContainer" style="display: none;">
+        <div class="error-message">…</div>
+        <a href="index.html" class="back-link">BACK</a>
+    </div>
+
+    <script>
+        // ==========================================
+        // コードとURLの対応表（index.htmlと同じ内容）
+        // ==========================================
+        const ROUTES = {
+            "AB12": {
+                photo: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=1920&q=80",
+                story: "https://notion.so/example-page-1"
+            },
+            "K9QX": {
+                photo: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?w=1920&q=80",
+                story: "https://notion.so/example-page-2"
+            },
+            "TEST": {
+                photo: "https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=1920&q=80",
+                story: "https://notion.so/example-page-3"
+            }
+            // 新しいコードを追加する場合は以下の形式で追加：
+            // "YOUR_CODE": {
+            //     photo: "写真のURL",
+            //     story: "NotionページのURL"
+            // }
+        };
+        // ==========================================
+
+        // URLパラメータからコードを取得
+        const urlParams = new URLSearchParams(window.location.search);
+        const code = urlParams.get('c');
+
+        const photoBackground = document.getElementById('photoBackground');
+        const navArea = document.getElementById('navArea');
+        const errorContainer = document.getElementById('errorContainer');
+        const nextButton = document.getElementById('nextButton');
+
+        // コードが存在し、ROUTESに登録されているか確認
+        if (code && ROUTES[code.toUpperCase()]) {
+            const route = ROUTES[code.toUpperCase()];
+            
+            // 背景写真を設定
+            photoBackground.style.backgroundImage = `url('${route.photo}')`;
+            
+            // 画像読み込み完了後にフェードイン
+            const img = new Image();
+            img.onload = function() {
+                photoBackground.classList.add('loaded');
+                navArea.style.display = 'flex';
+            };
+            img.src = route.photo;
+
+            // 矢印ボタンクリックでストーリーページへ遷移
+            nextButton.addEventListener('click', function() {
+                window.location.href = route.story;
+            });
+
+        } else {
+            // コードが不正な場合はエラー表示
+            errorContainer.style.display = 'block';
+        }
+
+        // スワイプジェスチャーでストーリーページへ遷移（モバイル対応）
+        let touchStartX = 0;
+        let touchEndX = 0;
+
+        document.addEventListener('touchstart', function(e) {
+            touchStartX = e.changedTouches[0].screenX;
+        });
+
+        document.addEventListener('touchend', function(e) {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        });
+
+        function handleSwipe() {
+            // 左スワイプで次へ
+            if (touchStartX - touchEndX > 50 && code && ROUTES[code.toUpperCase()]) {
+                window.location.href = ROUTES[code.toUpperCase()].story;
+            }
+        }
+    </script>
+</body>
+</html>
